@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Regression: From Scatter to Structure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* ============================================================
+     GLOBAL TOKENS & RESET
+     ============================================================ */
+  :root {
+    --navy-900: #0f172a;
+    --navy-800: #1e293b;
+    --navy-700: #334155;
+    --slate-300: #cbd5e1;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --white: #ffffff;
+    --paper: #f8fafc;
+    --coral: #f97316;
+    --coral-soft: #fed7aa;
+    --teal: #14b8a6;
+    --teal-soft: #99f6e4;
+    --amber-bg: #fef3c7;
+    --amber-border: #f59e0b;
+    --red: #ef4444;
+    --red-soft: #fecaca;
+    --green: #10b981;
+    --shadow-card: 0 1px 3px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.06);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy-900);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(20,184,166,0.06), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(249,115,22,0.05), transparent 50%);
+    color: #1e293b;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    min-width: 1200px;
+  }
+
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+
+  /* ============================================================
+     LAYOUT
+     ============================================================ */
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 56px 32px 80px;
+  }
+
+  .hero {
+    color: var(--white);
+    margin-bottom: 48px;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+    padding-bottom: 32px;
+  }
+  .hero .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--coral);
+    margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 600;
+    margin: 0 0 16px;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .hero p {
+    color: var(--slate-300);
+    font-size: 17px;
+    max-width: 760px;
+    margin: 0;
+  }
+  .hero .toc {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  .hero .toc a {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--slate-300);
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 999px;
+    transition: all 0.18s ease;
+  }
+  .hero .toc a:hover {
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+
+  /* Module shell */
+  .module {
+    margin-bottom: 40px;
+    scroll-margin-top: 24px;
+  }
+  .module-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-left: 4px solid var(--coral);
+    padding: 4px 0 4px 20px;
+    margin-bottom: 20px;
+  }
+  .module-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--coral);
+    color: var(--white);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .module-title-block { display: flex; flex-direction: column; }
+  .module-title-block h2 {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--white);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .module-title-block .subtitle {
+    color: var(--slate-400);
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Insight card */
+  .insight {
+    margin-top: 16px;
+    background: var(--amber-bg);
+    border-left: 3px solid var(--amber-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 14px;
+    color: #78350f;
+  }
+  .insight strong { color: #92400e; font-weight: 600; }
+
+  /* ============================================================
+     CONTROLS
+     ============================================================ */
+  button {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--slate-300);
+    background: var(--white);
+    color: var(--navy-800);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--navy-800); }
+  button.primary {
+    background: var(--coral);
+    color: var(--white);
+    border-color: var(--coral);
+  }
+  button.primary:hover { background: #ea580c; border-color: #ea580c; }
+  button.ghost-coral {
+    background: transparent;
+    color: var(--coral);
+    border-color: var(--coral-soft);
+  }
+  button.ghost-coral:hover { background: #fff7ed; }
+  button.toggle-active {
+    background: var(--navy-800);
+    color: var(--white);
+    border-color: var(--navy-800);
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 80px;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .slider-row label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--slate-700);
+  }
+  .slider-row .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--coral);
+    text-align: right;
+    font-weight: 500;
+  }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--slate-300);
+    border-radius: 4px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--coral);
+    cursor: pointer;
+    border: 2px solid var(--white);
+    box-shadow: 0 1px 4px rgba(15,23,42,0.2);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--coral);
+    cursor: pointer;
+    border: 2px solid var(--white);
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  th {
+    font-weight: 600;
+    color: var(--slate-700);
+    background: var(--paper);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td.num { font-family: 'IBM Plex Mono', monospace; text-align: right; }
+  th.num { text-align: right; }
+
+  /* ============================================================
+     MODULE 1 — Canvas + metrics
+     ============================================================ */
+  .m1-grid {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  .canvas-wrap {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+  }
+  #scatterCanvas {
+    background: var(--white);
+    border-radius: 4px;
+    cursor: crosshair;
+    display: block;
+  }
+  .canvas-controls { margin-top: 14px; display: flex; gap: 8px; }
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .metric {
+    padding: 14px 16px;
+    background: var(--paper);
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
+  .metric .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--slate-500);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .metric .value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--navy-800);
+    margin-top: 4px;
+  }
+  .metric.accent .value { color: var(--teal); }
+  .equation-display {
+    background: var(--navy-900);
+    color: var(--teal-soft);
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+  .equation-display .coeff { color: var(--coral); font-weight: 500; }
+  .helper-text {
+    font-size: 13px;
+    color: var(--slate-500);
+    margin-top: 8px;
+  }
+
+  /* ============================================================
+     MODULE 2 — Sliders + formula + chart
+     ============================================================ */
+  .m2-top { margin-bottom: 24px; }
+  .m2-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .formula-panel {
+    background: var(--navy-900);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    line-height: 1.9;
+  }
+  .formula-panel .formula-title {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    color: var(--slate-400);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+  .formula-panel .eq { color: var(--teal-soft); display: block; margin: 6px 0; }
+  .formula-panel .where { color: var(--slate-400); font-size: 12px; margin-top: 12px; }
+
+  .chart-box {
+    position: relative;
+    height: 320px;
+  }
+  .chart-box.tall { height: 360px; }
+  .chart-box.short { height: 220px; }
+
+  /* ============================================================
+     MODULE 3 — Variance decomposition
+     ============================================================ */
+  .m3-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .ss-bar-container {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+  }
+  .ss-bar-row {
+    margin-bottom: 22px;
+  }
+  .ss-bar-row:last-child { margin-bottom: 0; }
+  .ss-label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .ss-label-line .name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy-800);
+  }
+  .ss-label-line .name .sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 400;
+    color: var(--slate-500);
+    margin-left: 6px;
+    font-size: 12px;
+  }
+  .ss-label-line .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--slate-700);
+  }
+  .ss-bar {
+    height: 28px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .ss-bar .fill {
+    height: 100%;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    color: white;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .ss-bar .fill.sst { background: var(--navy-700); width: 100%; }
+  .ss-bar .fill.ssr { background: var(--teal); }
+  .ss-bar .fill.sse { background: var(--coral); }
+
+  /* ============================================================
+     MODULE 4 — Diagnostic grid
+     ============================================================ */
+  .diag-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .diag-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .diag-cell { background: var(--paper); border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0; }
+  .diag-cell h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy-800);
+  }
+  .diag-cell .interp {
+    font-size: 12px;
+    color: var(--slate-500);
+    margin-top: 8px;
+    font-style: italic;
+  }
+  .diag-cell .chart-mini { height: 200px; position: relative; }
+
+  /* ============================================================
+     MODULE 5 — Multiple regression
+     ============================================================ */
+  .m5-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .data-table-wrap {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .data-table input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    text-align: right;
+    padding: 4px 6px;
+    color: var(--navy-800);
+  }
+  .data-table input:focus {
+    outline: none;
+    background: #fff7ed;
+    border-radius: 3px;
+  }
+  .results-section { margin-top: 8px; }
+  .results-section h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate-700);
+    margin: 18px 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-mc {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'IBM Plex Mono', monospace;
+    margin-left: 8px;
+  }
+  .badge-mc.ok { background: #d1fae5; color: #065f46; }
+  .badge-mc.warn { background: #fef3c7; color: #92400e; }
+  .badge-mc.danger { background: #fee2e2; color: #991b1b; }
+
+  .partial-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .partial-grid .chart-mini { height: 200px; position: relative; }
+  .partial-grid h5 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy-800);
+  }
+
+  /* ============================================================
+     MODULE 6 — Regularization
+     ============================================================ */
+  .m6-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 20px;
+    align-items: end;
+  }
+  .radio-group { display: flex; gap: 6px; }
+  .radio-group button {
+    flex: 1;
+  }
+  .coef-display {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .coef-cell {
+    background: var(--paper);
+    border-radius: 6px;
+    padding: 10px 12px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+  }
+  .coef-cell .lab { font-size: 11px; color: var(--slate-500); font-weight: 600; }
+  .coef-cell .v {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--navy-800);
+    margin-top: 4px;
+  }
+  .coef-cell.zero .v { color: var(--slate-400); }
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
+  .footer {
+    color: var(--slate-500);
+    font-size: 12px;
+    text-align: center;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(148,163,184,0.15);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============================================================
+       HERO
+       ============================================================ -->
+  <header class="hero">
+    <div class="eyebrow">Graduate Business Analytics · Interactive Module</div>
+    <h1>Regression: From Scatter to Structure</h1>
+    <p>Six progressive interactive modules that take you from clicking points on a canvas to fitting penalized linear models. Built for graduate students who want to understand <em>why</em> regression works, not just how to call <span class="mono" style="color:var(--coral)">lm()</span>.</p>
+    <nav class="toc">
+      <a href="#m1">01 · Scatter</a>
+      <a href="#m2">02 · OLS</a>
+      <a href="#m3">03 · Goodness of Fit</a>
+      <a href="#m4">04 · Diagnostics</a>
+      <a href="#m5">05 · Multiple Regression</a>
+      <a href="#m6">06 · Regularization</a>
+    </nav>
+  </header>
+
+  <!-- ============================================================
+       MODULE 1 — What Is Regression?
+       ============================================================ -->
+  <section class="module" id="m1">
+    <div class="module-header">
+      <div class="module-badge">01</div>
+      <div class="module-title-block">
+        <h2>What Is Regression?</h2>
+        <div class="subtitle">Click points and watch the line fit itself.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="m1-grid">
+        <div>
+          <div class="canvas-wrap">
+            <canvas id="scatterCanvas" width="400" height="300"></canvas>
+            <div class="canvas-controls">
+              <button id="m1-noise" class="ghost-coral">+ Add noise</button>
+              <button id="m1-reset">↻ Reset</button>
+            </div>
+          </div>
+          <p class="helper-text">Click anywhere on the plot to add a data point (max 30). Red dashed lines are residuals — the vertical gaps the line is trying to minimize.</p>
+        </div>
+        <div>
+          <div class="equation-display" id="m1-equation">
+            Ŷ = <span class="coeff" id="m1-b0">0.000</span> + <span class="coeff" id="m1-b1">0.000</span>·X
+          </div>
+          <div class="metric-grid" style="margin-top:20px;">
+            <div class="metric"><div class="label">Intercept β₀</div><div class="value mono" id="m1-int">—</div></div>
+            <div class="metric"><div class="label">Slope β₁</div><div class="value mono" id="m1-slp">—</div></div>
+            <div class="metric accent"><div class="label">R²</div><div class="value mono" id="m1-r2">—</div></div>
+            <div class="metric"><div class="label">SSE</div><div class="value mono" id="m1-sse">—</div></div>
+          </div>
+          <div class="metric" style="margin-top:12px;">
+            <div class="label">Number of points</div>
+            <div class="value mono" id="m1-n">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>Key insight.</strong> A regression line is the unique line that minimizes the sum of squared vertical distances from the points to the line. Watch how a single outlier — far above or below the cloud — can swing the slope dramatically, because squared error punishes large gaps more than small ones.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODULE 2 — OLS Mechanics
+       ============================================================ -->
+  <section class="module" id="m2">
+    <div class="module-header">
+      <div class="module-badge">02</div>
+      <div class="module-title-block">
+        <h2>OLS Mechanics</h2>
+        <div class="subtitle">Generate data from a known truth, then watch OLS try to recover it.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="m2-top">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;">
+          <div>
+            <div class="slider-row">
+              <label>Sample size n</label>
+              <input type="range" id="m2-n" min="10" max="100" step="1" value="40" />
+              <span class="val" id="m2-n-v">40</span>
+            </div>
+            <div class="slider-row">
+              <label>True slope β₁</label>
+              <input type="range" id="m2-b1" min="-3" max="3" step="0.1" value="1.5" />
+              <span class="val" id="m2-b1-v">1.50</span>
+            </div>
+          </div>
+          <div>
+            <div class="slider-row">
+              <label>True intercept β₀</label>
+              <input type="range" id="m2-b0" min="-5" max="5" step="0.1" value="2.0" />
+              <span class="val" id="m2-b0-v">2.00</span>
+            </div>
+            <div class="slider-row">
+              <label>Noise σ</label>
+              <input type="range" id="m2-sig" min="0.1" max="5" step="0.1" value="1.5" />
+              <span class="val" id="m2-sig-v">1.50</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+          <button id="m2-resample" class="primary">↻ Resample</button>
+        </div>
+      </div>
+
+      <div class="m2-grid">
+        <div>
+          <div class="formula-panel">
+            <div class="formula-title">OLS estimator (closed form)</div>
+            <span class="eq">β̂₁ = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)²</span>
+            <span class="eq">β̂₀ = ȳ − β̂₁ · x̄</span>
+            <div class="where">Minimizes SSE = Σ(yᵢ − β̂₀ − β̂₁xᵢ)². The estimator is unbiased and BLUE under Gauss–Markov assumptions.</div>
+          </div>
+          <div style="margin-top:16px;">
+            <table id="m2-table">
+              <thead>
+                <tr><th>Parameter</th><th class="num">True</th><th class="num">Estimated</th><th class="num">Bias</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>β₀</td><td class="num" id="m2-tr-b0">—</td><td class="num" id="m2-es-b0">—</td><td class="num" id="m2-bs-b0">—</td></tr>
+                <tr><td>β₁</td><td class="num" id="m2-tr-b1">—</td><td class="num" id="m2-es-b1">—</td><td class="num" id="m2-bs-b1">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="chart-box tall"><canvas id="m2-chart"></canvas></div>
+          <p class="helper-text">Teal: OLS fit. Shaded teal band: 95% confidence band for the conditional mean E[Y|X]. Reduce σ or increase n to tighten the band.</p>
+        </div>
+      </div>
+
+      <div class="insight">
+        <strong>Key insight.</strong> OLS estimates are random variables — re-sample and the line jumps around. The standard error tells you how much variability to expect, and it shrinks as √n. This is the bridge from a single fitted model to the inferential machinery of t-tests and confidence intervals.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODULE 3 — Goodness of Fit
+       ============================================================ -->
+  <section class="module" id="m3">
+    <div class="module-header">
+      <div class="module-badge">03</div>
+      <div class="module-title-block">
+        <h2>Goodness of Fit</h2>
+        <div class="subtitle">Decompose variance: SST = SSR + SSE.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="m2-top">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;">
+          <div>
+            <div class="slider-row">
+              <label>Sample size n</label>
+              <input type="range" id="m3-n" min="10" max="100" step="1" value="50" />
+              <span class="val" id="m3-n-v">50</span>
+            </div>
+            <div class="slider-row">
+              <label>True slope β₁</label>
+              <input type="range" id="m3-b1" min="-3" max="3" step="0.1" value="1.2" />
+              <span class="val" id="m3-b1-v">1.20</span>
+            </div>
+          </div>
+          <div>
+            <div class="slider-row">
+              <label>True intercept β₀</label>
+              <input type="range" id="m3-b0" min="-5" max="5" step="0.1" value="0.5" />
+              <span class="val" id="m3-b0-v">0.50</span>
+            </div>
+            <div class="slider-row">
+              <label>Noise σ</label>
+              <input type="range" id="m3-sig" min="0.1" max="5" step="0.1" value="2.0" />
+              <span class="val" id="m3-sig-v">2.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m3-grid">
+        <div class="ss-bar-container">
+          <div class="ss-bar-row">
+            <div class="ss-label-line">
+              <span class="name">SST <span class="sub">total sum of squares · Σ(yᵢ − ȳ)²</span></span>
+              <span class="val" id="m3-sst-v">—</span>
+            </div>
+            <div class="ss-bar"><div class="fill sst">100%</div></div>
+          </div>
+          <div class="ss-bar-row">
+            <div class="ss-label-line">
+              <span class="name">SSR <span class="sub">explained · Σ(ŷᵢ − ȳ)²</span></span>
+              <span class="val" id="m3-ssr-v">—</span>
+            </div>
+            <div class="ss-bar"><div class="fill ssr" id="m3-ssr-bar" style="width:0%">0%</div></div>
+          </div>
+          <div class="ss-bar-row">
+            <div class="ss-label-line">
+              <span class="name">SSE <span class="sub">residual · Σ(yᵢ − ŷᵢ)²</span></span>
+              <span class="val" id="m3-sse-v">—</span>
+            </div>
+            <div class="ss-bar"><div class="fill sse" id="m3-sse-bar" style="width:0%">0%</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="metric-grid">
+            <div class="metric accent"><div class="label">R²</div><div class="value mono" id="m3-r2">—</div></div>
+            <div class="metric"><div class="label">Adjusted R²</div><div class="value mono" id="m3-ar2">—</div></div>
+            <div class="metric"><div class="label">RMSE</div><div class="value mono" id="m3-rmse">—</div></div>
+            <div class="metric"><div class="label">MAE</div><div class="value mono" id="m3-mae">—</div></div>
+          </div>
+          <div class="insight" style="margin-top:18px;">
+            When R² = 1, all variance is explained. When R² = 0, the model adds no predictive power over the mean. Adjusted R² penalizes adding predictors that don't earn their keep.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODULE 4 — Diagnostics
+       ============================================================ -->
+  <section class="module" id="m4">
+    <div class="module-header">
+      <div class="module-badge">04</div>
+      <div class="module-title-block">
+        <h2>Assumptions &amp; Diagnostics</h2>
+        <div class="subtitle">The four classic residual plots — and what each one is trying to tell you.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="diag-controls">
+        <button id="m4-restore" class="primary">Restore assumptions</button>
+        <button id="m4-hetero">Add heteroscedasticity</button>
+        <button id="m4-outlier">Add outlier</button>
+        <button id="m4-nonnormal">Non-normal errors</button>
+        <button id="m4-resample">↻ Resample</button>
+      </div>
+
+      <div class="diag-grid">
+        <div class="diag-cell">
+          <h4>Residuals vs. Fitted</h4>
+          <div class="chart-mini"><canvas id="m4-rf"></canvas></div>
+          <div class="interp" id="m4-rf-i">Ideal: a horizontal cloud around zero with no pattern.</div>
+        </div>
+        <div class="diag-cell">
+          <h4>Normal Q–Q</h4>
+          <div class="chart-mini"><canvas id="m4-qq"></canvas></div>
+          <div class="interp" id="m4-qq-i">Ideal: points hugging the 45° line.</div>
+        </div>
+        <div class="diag-cell">
+          <h4>Scale–Location</h4>
+          <div class="chart-mini"><canvas id="m4-sl"></canvas></div>
+          <div class="interp" id="m4-sl-i">Ideal: a flat trend in √|standardized residual|.</div>
+        </div>
+        <div class="diag-cell">
+          <h4>Residuals vs. Leverage</h4>
+          <div class="chart-mini"><canvas id="m4-rl"></canvas></div>
+          <div class="interp" id="m4-rl-i">Watch for points in the top-right with high Cook's distance.</div>
+        </div>
+      </div>
+
+      <div class="insight">
+        <strong>Key insight.</strong> Coefficient estimates can look perfectly reasonable while the underlying model is broken. Residual diagnostics are not optional — they are how you discover that your standard errors are lying to you, your inferences are unreliable, or a single point is steering the entire fit.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODULE 5 — Multiple Regression
+       ============================================================ -->
+  <section class="module" id="m5">
+    <div class="module-header">
+      <div class="module-badge">05</div>
+      <div class="module-title-block">
+        <h2>Multiple Regression</h2>
+        <div class="subtitle">Y ~ X₁ + X₂ via the normal equations β̂ = (XᵀX)⁻¹Xᵀy.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="m5-grid">
+        <div>
+          <div class="data-table-wrap">
+            <table class="data-table" id="m5-table">
+              <thead>
+                <tr>
+                  <th>X₁ (ad spend, $K)</th>
+                  <th>X₂ (sqft, K)</th>
+                  <th>Y (sales, $K)</th>
+                </tr>
+              </thead>
+              <tbody id="m5-tbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button id="m5-fit" class="primary">Fit model</button>
+            <button id="m5-reset">↻ Reset data</button>
+          </div>
+          <p class="helper-text" style="margin-top:6px;">Click any cell to edit. Refit after changes.</p>
+        </div>
+
+        <div>
+          <div class="results-section">
+            <h4>Coefficients
+              <span class="badge-mc" id="m5-mc-badge">corr(X₁, X₂) = —</span>
+            </h4>
+            <table>
+              <thead>
+                <tr><th>Term</th><th class="num">β̂</th><th class="num">SE</th><th class="num">t</th><th class="num">p</th><th class="num">95% CI</th></tr>
+              </thead>
+              <tbody id="m5-coefs"></tbody>
+            </table>
+          </div>
+          <div class="results-section">
+            <h4>Model fit</h4>
+            <div class="metric-grid">
+              <div class="metric accent"><div class="label">R²</div><div class="value mono" id="m5-r2">—</div></div>
+              <div class="metric"><div class="label">Adj. R²</div><div class="value mono" id="m5-ar2">—</div></div>
+              <div class="metric"><div class="label">F-statistic</div><div class="value mono" id="m5-f">—</div></div>
+              <div class="metric"><div class="label">Residual SE</div><div class="value mono" id="m5-rse">—</div></div>
+            </div>
+          </div>
+          <div class="results-section">
+            <h4>Partial regression (added-variable) plots</h4>
+            <div class="partial-grid">
+              <div>
+                <h5>Y | X₂ vs. X₁ | X₂</h5>
+                <div class="chart-mini"><canvas id="m5-p1"></canvas></div>
+              </div>
+              <div>
+                <h5>Y | X₁ vs. X₂ | X₁</h5>
+                <div class="chart-mini"><canvas id="m5-p2"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="insight">
+        <strong>Key insight.</strong> A coefficient in multiple regression is the effect of that predictor <em>after partialing out</em> all the others — the slope you would see if you stripped out everything explainable by the rest. When predictors are highly correlated, that &ldquo;controlling for&rdquo; carves into a very thin slice of variation, and the standard errors balloon accordingly.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODULE 6 — Regularization
+       ============================================================ -->
+  <section class="module" id="m6">
+    <div class="module-header">
+      <div class="module-badge">06</div>
+      <div class="module-title-block">
+        <h2>Regularization</h2>
+        <div class="subtitle">Ridge shrinks. Lasso shrinks and selects.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="m6-controls">
+        <div>
+          <div class="slider-row">
+            <label>λ (penalty)</label>
+            <input type="range" id="m6-lam" min="0" max="10" step="0.1" value="0.5" />
+            <span class="val" id="m6-lam-v">0.50</span>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:500;color:var(--slate-700);display:block;margin-bottom:6px;">Estimator</label>
+          <div class="radio-group">
+            <button data-est="ols" class="toggle-active" id="m6-ols">OLS</button>
+            <button data-est="ridge" id="m6-ridge">Ridge</button>
+            <button data-est="lasso" id="m6-lasso">Lasso</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-box tall"><canvas id="m6-path"></canvas></div>
+      <p class="helper-text">Each line traces one coefficient as λ grows from 0 to 10. The grey vertical line is the current λ. Switch between Ridge and Lasso to see how the paths differ.</p>
+
+      <div class="coef-display" id="m6-coefs"></div>
+
+      <div class="insight">
+        <strong>Key insight.</strong> Ridge applies a smooth quadratic penalty and shrinks every coefficient toward zero without ever quite reaching it. Lasso applies an absolute-value penalty whose corners drive coefficients to <em>exactly</em> zero — turning the estimator into a built-in variable selector. The choice is not just statistical; it is editorial, deciding which features survive into the final model.
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    Designed for graduate-level business analytics · Built with vanilla JS, Canvas, and Chart.js · No tracking, no calls home.
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATISTICAL UTILITIES
+   ============================================================ */
+
+// Normal CDF via Abramowitz & Stegun 7.1.26
+function normalCDF(x) {
+  const a1 =  0.254829592, a2 = -0.284496736, a3 = 1.421413741;
+  const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x) / Math.SQRT2;
+  const t = 1.0 / (1.0 + p * ax);
+  const y = 1.0 - ((((a5*t + a4)*t + a3)*t + a2)*t + a1)*t * Math.exp(-ax*ax);
+  return 0.5 * (1.0 + sign * y);
+}
+
+// Inverse standard normal CDF (Beasley–Springer–Moro)
+function normalInvCDF(p) {
+  if (p <= 0) return -Infinity;
+  if (p >= 1) return Infinity;
+  const a = [-3.969683028665376e+1, 2.209460984245205e+2, -2.759285104469687e+2,
+              1.383577518672690e+2, -3.066479806614716e+1, 2.506628277459239];
+  const b = [-5.447609879822406e+1, 1.615858368580409e+2, -1.556989798598866e+2,
+              6.680131188771972e+1, -1.328068155288572e+1];
+  const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838,
+             -2.549732539343734,  4.374664141464968,  2.938163982698783];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425, ph = 1 - pl;
+  let q, r;
+  if (p < pl) {
+    q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+           ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  } else if (p <= ph) {
+    q = p - 0.5; r = q*q;
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q /
+           (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  } else {
+    q = Math.sqrt(-2 * Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+            ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+}
+
+// Lanczos log-Gamma
+function logGamma(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+             -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) { y += 1; ser += c[j]/y; }
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+
+// Regularized incomplete beta function I_x(a,b) via Lentz continued fraction
+function incompleteBeta(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const lbeta = logGamma(a) + logGamma(b) - logGamma(a+b);
+  const front = Math.exp(a*Math.log(x) + b*Math.log(1-x) - lbeta) / a;
+  let f = 1, c = 1, d = 0;
+  for (let i = 0; i <= 200; i++) {
+    const m = Math.floor(i / 2);
+    let num;
+    if (i === 0) num = 1;
+    else if (i % 2 === 0) num = (m*(b-m)*x) / ((a + 2*m - 1)*(a + 2*m));
+    else num = -((a+m)*(a+b+m)*x) / ((a + 2*m)*(a + 2*m + 1));
+    d = 1 + num * d;
+    if (Math.abs(d) < 1e-30) d = 1e-30;
+    d = 1/d;
+    c = 1 + num/c;
+    if (Math.abs(c) < 1e-30) c = 1e-30;
+    const cd = c*d;
+    f *= cd;
+    if (Math.abs(cd - 1) < 1e-10) break;
+  }
+  return front * (f - 1);
+}
+
+// Student's t CDF
+function tCDF(t, df) {
+  if (df <= 0) return NaN;
+  const x = df / (df + t*t);
+  const ib = incompleteBeta(df/2, 0.5, x);
+  return t >= 0 ? 1 - 0.5 * ib : 0.5 * ib;
+}
+
+// Two-sided t p-value
+function tPValue(t, df) { return 2 * (1 - tCDF(Math.abs(t), df)); }
+
+// Inverse t (bisection — robust enough for our small df grids)
+function tInvCDF(p, df) {
+  if (p <= 0) return -Infinity;
+  if (p >= 1) return Infinity;
+  let lo = -50, hi = 50;
+  for (let i = 0; i < 100; i++) {
+    const m = (lo + hi) / 2;
+    if (tCDF(m, df) < p) lo = m; else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+// Box–Muller
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+/* ============================================================
+   MATRIX OPS  (no libraries — pure JS)
+   ============================================================ */
+
+function matT(A) { return A[0].map((_, i) => A.map(row => row[i])); }
+
+function matMul(A, B) {
+  const m = A.length, n = B[0].length, k = B.length;
+  const C = Array.from({length: m}, () => new Array(n).fill(0));
+  for (let i = 0; i < m; i++)
+    for (let l = 0; l < k; l++) {
+      const a = A[i][l];
+      for (let j = 0; j < n; j++) C[i][j] += a * B[l][j];
+    }
+  return C;
+}
+
+function matInv(A) {
+  const n = A.length;
+  const M = A.map((row, i) => {
+    const r = row.slice();
+    for (let j = 0; j < n; j++) r.push(i === j ? 1 : 0);
+    return r;
+  });
+  for (let i = 0; i < n; i++) {
+    let maxRow = i;
+    for (let k = i+1; k < n; k++)
+      if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+    [M[i], M[maxRow]] = [M[maxRow], M[i]];
+    if (Math.abs(M[i][i]) < 1e-12) return null;
+    const piv = M[i][i];
+    for (let j = 0; j < 2*n; j++) M[i][j] /= piv;
+    for (let k = 0; k < n; k++) {
+      if (k === i) continue;
+      const f = M[k][i];
+      if (f === 0) continue;
+      for (let j = 0; j < 2*n; j++) M[k][j] -= f * M[i][j];
+    }
+  }
+  return M.map(r => r.slice(n));
+}
+
+function matVec(A, v) { return A.map(row => row.reduce((s, x, i) => s + x*v[i], 0)); }
+
+/* ============================================================
+   OLS FIT (with full inferential machinery)
+   ============================================================ */
+
+function olsFit(X, y) {
+  const n = X.length, p = X[0].length;
+  const Xt = matT(X);
+  const XtX = matMul(Xt, X);
+  const XtXinv = matInv(XtX);
+  if (!XtXinv) return null;
+  const Xty = matVec(Xt, y);
+  const beta = matVec(XtXinv, Xty);
+  const yhat = matVec(X, beta);
+  const resid = y.map((yi, i) => yi - yhat[i]);
+  const sse = resid.reduce((s, r) => s + r*r, 0);
+  const ybar = y.reduce((s, yi) => s + yi, 0) / n;
+  const sst = y.reduce((s, yi) => s + (yi-ybar)*(yi-ybar), 0);
+  const ssr = sst - sse;
+  const df = n - p;
+  const sigma2 = df > 0 ? sse / df : NaN;
+  const se = beta.map((_, j) => Math.sqrt(Math.max(sigma2 * XtXinv[j][j], 0)));
+  const tstat = beta.map((b, j) => se[j] > 0 ? b / se[j] : NaN);
+  const pval = tstat.map(t => isNaN(t) ? NaN : tPValue(t, df));
+  const r2 = sst > 0 ? 1 - sse/sst : 0;
+  const adjR2 = (n - p) > 0 ? 1 - (1 - r2) * (n - 1) / (n - p) : NaN;
+  // F-statistic for full model (p includes intercept)
+  const k = p - 1;
+  const fStat = (k > 0 && df > 0) ? (ssr / k) / (sse / df) : NaN;
+  return { beta, se, tstat, pval, yhat, resid, sse, sst, ssr,
+           r2, adjR2, sigma2, XtXinv, n, p, df, fStat };
+}
+
+/* ============================================================
+   ============  MODULE 1: SCATTER BUILDER  ===================
+   ============================================================ */
+(function moduleOne() {
+  const canvas = document.getElementById('scatterCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const PAD = { l: 40, r: 16, t: 16, b: 36 };
+  const DOM_X = [0, 10], DOM_Y = [0, 10];
+  let points = [];
+
+  function dataToPx(x, y) {
+    const px = PAD.l + (x - DOM_X[0]) / (DOM_X[1] - DOM_X[0]) * (W - PAD.l - PAD.r);
+    const py = (H - PAD.b) - (y - DOM_Y[0]) / (DOM_Y[1] - DOM_Y[0]) * (H - PAD.t - PAD.b);
+    return [px, py];
+  }
+  function pxToData(px, py) {
+    const x = (px - PAD.l) / (W - PAD.l - PAD.r) * (DOM_X[1] - DOM_X[0]) + DOM_X[0];
+    const y = ((H - PAD.b) - py) / (H - PAD.t - PAD.b) * (DOM_Y[1] - DOM_Y[0]) + DOM_Y[0];
+    return [x, y];
+  }
+
+  function fitOLS(pts) {
+    const n = pts.length;
+    if (n < 2) return null;
+    const xbar = pts.reduce((s, p) => s + p[0], 0) / n;
+    const ybar = pts.reduce((s, p) => s + p[1], 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (const [x, y] of pts) {
+      sxy += (x - xbar) * (y - ybar);
+      sxx += (x - xbar) * (x - xbar);
+      syy += (y - ybar) * (y - ybar);
+    }
+    if (sxx < 1e-12) return null;
+    const b1 = sxy / sxx;
+    const b0 = ybar - b1 * xbar;
+    let sse = 0;
+    for (const [x, y] of pts) {
+      const r = y - (b0 + b1 * x);
+      sse += r * r;
+    }
+    const r2 = syy > 0 ? 1 - sse / syy : 0;
+    return { b0, b1, r2, sse };
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Plot frame
+    ctx.fillStyle = '#fafbfc';
+    ctx.fillRect(PAD.l, PAD.t, W - PAD.l - PAD.r, H - PAD.t - PAD.b);
+
+    // Gridlines
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.font = "10px 'IBM Plex Mono'";
+    ctx.fillStyle = '#94a3b8';
+    for (let v = 0; v <= 10; v += 2) {
+      const [px] = dataToPx(v, 0);
+      ctx.beginPath(); ctx.moveTo(px, PAD.t); ctx.lineTo(px, H - PAD.b); ctx.stroke();
+      ctx.fillText(v, px - 4, H - PAD.b + 14);
+      const [, py] = dataToPx(0, v);
+      ctx.beginPath(); ctx.moveTo(PAD.l, py); ctx.lineTo(W - PAD.r, py); ctx.stroke();
+      ctx.fillText(v, 10, py + 3);
+    }
+    // Axes
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, PAD.t); ctx.lineTo(PAD.l, H - PAD.b); ctx.lineTo(W - PAD.r, H - PAD.b);
+    ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.font = "11px 'IBM Plex Sans'";
+    ctx.fillText('X', W - PAD.r - 8, H - PAD.b + 24);
+    ctx.fillText('Y', 8, PAD.t + 4);
+
+    // Fit
+    const fit = fitOLS(points);
+
+    // Residuals
+    if (fit) {
+      ctx.strokeStyle = 'rgba(239,68,68,0.8)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      for (const [x, y] of points) {
+        const yhat = fit.b0 + fit.b1 * x;
+        const [px, py1] = dataToPx(x, y);
+        const [, py2] = dataToPx(x, yhat);
+        ctx.beginPath(); ctx.moveTo(px, py1); ctx.lineTo(px, py2); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // Line
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 2.5;
+      const [p1x, p1y] = dataToPx(DOM_X[0], fit.b0 + fit.b1 * DOM_X[0]);
+      const [p2x, p2y] = dataToPx(DOM_X[1], fit.b0 + fit.b1 * DOM_X[1]);
+      ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+    }
+
+    // Points
+    for (const [x, y] of points) {
+      const [px, py] = dataToPx(x, y);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.stroke();
+    }
+
+    // Update metrics
+    const fmt = v => Number.isFinite(v) ? v.toFixed(3) : '—';
+    document.getElementById('m1-int').textContent = fit ? fmt(fit.b0) : '—';
+    document.getElementById('m1-slp').textContent = fit ? fmt(fit.b1) : '—';
+    document.getElementById('m1-r2').textContent  = fit ? fmt(fit.r2)  : '—';
+    document.getElementById('m1-sse').textContent = fit ? fmt(fit.sse) : '—';
+    document.getElementById('m1-n').textContent   = points.length;
+    document.getElementById('m1-b0').textContent = fit ? fmt(fit.b0) : '0.000';
+    document.getElementById('m1-b1').textContent = fit ? fmt(fit.b1) : '0.000';
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (points.length >= 30) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (W / rect.width);
+    const py = (e.clientY - rect.top)  * (H / rect.height);
+    if (px < PAD.l || px > W - PAD.r || py < PAD.t || py > H - PAD.b) return;
+    const [x, y] = pxToData(px, py);
+    points.push([x, y]);
+    draw();
+  });
+
+  document.getElementById('m1-noise').addEventListener('click', () => {
+    points = points.map(([x, y]) => [x, Math.max(0, Math.min(10, y * (1 + (Math.random() - 0.5) * 0.4)))]);
+    draw();
+  });
+
+  document.getElementById('m1-reset').addEventListener('click', () => {
+    points = [];
+    draw();
+  });
+
+  // Seed with three illustrative points
+  points = [[2, 3], [5, 5.5], [8, 8]];
+  draw();
+})();
+
+/* ============================================================
+   ============  MODULE 2: OLS MECHANICS  =====================
+   ============================================================ */
+(function moduleTwo() {
+  let chart = null;
+  const ids = ['m2-n', 'm2-b1', 'm2-b0', 'm2-sig'];
+  const valIds = ['m2-n-v', 'm2-b1-v', 'm2-b0-v', 'm2-sig-v'];
+  let dataX = [], dataY = [];
+
+  function getParams() {
+    return {
+      n: +document.getElementById('m2-n').value,
+      b1: +document.getElementById('m2-b1').value,
+      b0: +document.getElementById('m2-b0').value,
+      sig: +document.getElementById('m2-sig').value
+    };
+  }
+
+  function generate() {
+    const { n, b0, b1, sig } = getParams();
+    dataX = []; dataY = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * 10;
+      const y = b0 + b1 * x + sig * randn();
+      dataX.push(x); dataY.push(y);
+    }
+    update();
+  }
+
+  function update() {
+    const { b0: tb0, b1: tb1 } = getParams();
+    const X = dataX.map(x => [1, x]);
+    const fit = olsFit(X, dataY);
+    if (!fit) return;
+    const [eb0, eb1] = fit.beta;
+    const fmt = v => v.toFixed(3);
+    document.getElementById('m2-tr-b0').textContent = fmt(tb0);
+    document.getElementById('m2-tr-b1').textContent = fmt(tb1);
+    document.getElementById('m2-es-b0').textContent = fmt(eb0);
+    document.getElementById('m2-es-b1').textContent = fmt(eb1);
+    document.getElementById('m2-bs-b0').textContent = fmt(eb0 - tb0);
+    document.getElementById('m2-bs-b1').textContent = fmt(eb1 - tb1);
+
+    // Build line + confidence band over x grid
+    const xMin = Math.min(...dataX), xMax = Math.max(...dataX);
+    const grid = [], lineData = [], upper = [], lower = [];
+    const G = 60;
+    for (let i = 0; i <= G; i++) {
+      const x = xMin + (xMax - xMin) * i / G;
+      const yhat = eb0 + eb1 * x;
+      // Var(yhat) = sigma2 * x'(X'X)^{-1}x where x = [1, x]
+      const x0 = [1, x];
+      let v = 0;
+      for (let r = 0; r < 2; r++)
+        for (let c = 0; c < 2; c++)
+          v += x0[r] * fit.XtXinv[r][c] * x0[c];
+      const se = Math.sqrt(Math.max(fit.sigma2 * v, 0));
+      grid.push(x);
+      lineData.push({ x, y: yhat });
+      upper.push({ x, y: yhat + 1.96 * se });
+      lower.push({ x, y: yhat - 1.96 * se });
+    }
+
+    const points = dataX.map((x, i) => ({ x, y: dataY[i] }));
+
+    if (chart) chart.destroy();
+    const ctx = document.getElementById('m2-chart').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: '95% CI upper',
+            data: upper, type: 'line',
+            borderColor: 'rgba(20,184,166,0.4)',
+            backgroundColor: 'rgba(20,184,166,0.12)',
+            borderWidth: 1, pointRadius: 0,
+            fill: '+1',
+            tension: 0
+          },
+          {
+            label: '95% CI lower',
+            data: lower, type: 'line',
+            borderColor: 'rgba(20,184,166,0.4)',
+            borderWidth: 1, pointRadius: 0,
+            fill: false,
+            tension: 0
+          },
+          {
+            label: 'OLS fit',
+            data: lineData, type: 'line',
+            borderColor: '#14b8a6',
+            borderWidth: 2.5, pointRadius: 0,
+            tension: 0,
+            fill: false
+          },
+          {
+            label: 'Data',
+            data: points, type: 'scatter',
+            backgroundColor: 'rgba(15,23,42,0.7)',
+            borderColor: 'white', borderWidth: 1,
+            pointRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'X' }, grid: { color: '#f1f5f9' } },
+          y: { title: { display: true, text: 'Y' }, grid: { color: '#f1f5f9' } }
+        },
+        plugins: {
+          legend: { display: true, position: 'top', labels: { font: { size: 11 }, filter: it => it.text !== '95% CI lower' } },
+          tooltip: { enabled: true }
+        }
+      }
+    });
+  }
+
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      const v = +el.value;
+      document.getElementById(valIds[i]).textContent =
+        id === 'm2-n' ? v.toFixed(0) : v.toFixed(2);
+      // n requires regeneration; others can keep same X but recompute is cheap, so regenerate
+      generate();
+    });
+  });
+  document.getElementById('m2-resample').addEventListener('click', generate);
+  generate();
+})();
+
+/* ============================================================
+   ============  MODULE 3: GOODNESS OF FIT  ===================
+   ============================================================ */
+(function moduleThree() {
+  const ids = ['m3-n', 'm3-b1', 'm3-b0', 'm3-sig'];
+  const vIds = ['m3-n-v', 'm3-b1-v', 'm3-b0-v', 'm3-sig-v'];
+  let dataX = [], dataY = [];
+
+  function P() {
+    return {
+      n: +document.getElementById('m3-n').value,
+      b1: +document.getElementById('m3-b1').value,
+      b0: +document.getElementById('m3-b0').value,
+      sig: +document.getElementById('m3-sig').value
+    };
+  }
+
+  function regen() {
+    const { n, b0, b1, sig } = P();
+    dataX = []; dataY = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * 10;
+      dataX.push(x);
+      dataY.push(b0 + b1 * x + sig * randn());
+    }
+    update();
+  }
+
+  function update() {
+    const X = dataX.map(x => [1, x]);
+    const fit = olsFit(X, dataY);
+    if (!fit) return;
+    const { sse, sst, ssr, r2, adjR2, n, p } = fit;
+    const rmse = Math.sqrt(sse / n);
+    const mae  = fit.resid.reduce((s, r) => s + Math.abs(r), 0) / n;
+
+    const fmt = v => Number.isFinite(v) ? v.toFixed(3) : '—';
+    document.getElementById('m3-sst-v').textContent = fmt(sst);
+    document.getElementById('m3-ssr-v').textContent = fmt(ssr);
+    document.getElementById('m3-sse-v').textContent = fmt(sse);
+    document.getElementById('m3-r2').textContent   = fmt(r2);
+    document.getElementById('m3-ar2').textContent  = fmt(adjR2);
+    document.getElementById('m3-rmse').textContent = fmt(rmse);
+    document.getElementById('m3-mae').textContent  = fmt(mae);
+
+    const ssrPct = sst > 0 ? Math.max(0, Math.min(100, ssr / sst * 100)) : 0;
+    const ssePct = sst > 0 ? Math.max(0, Math.min(100, sse / sst * 100)) : 0;
+    const ssrEl = document.getElementById('m3-ssr-bar');
+    const sseEl = document.getElementById('m3-sse-bar');
+    ssrEl.style.width = ssrPct.toFixed(1) + '%';
+    sseEl.style.width = ssePct.toFixed(1) + '%';
+    ssrEl.textContent = ssrPct.toFixed(1) + '%';
+    sseEl.textContent = ssePct.toFixed(1) + '%';
+  }
+
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      const v = +el.value;
+      document.getElementById(vIds[i]).textContent =
+        id === 'm3-n' ? v.toFixed(0) : v.toFixed(2);
+      regen();
+    });
+  });
+  regen();
+})();
+
+/* ============================================================
+   ============  MODULE 4: DIAGNOSTICS  =======================
+   ============================================================ */
+(function moduleFour() {
+  let mode = 'normal'; // normal | hetero | outlier | nonnormal
+  let charts = {};
+
+  function genData() {
+    const n = 60;
+    const X = [], y = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * 10;
+      let err;
+      if (mode === 'hetero') err = (0.3 + 0.7 * x / 10) * 2.0 * randn();
+      else if (mode === 'nonnormal') {
+        // Heavy-tailed: t with df=3, scaled
+        const u = randn();
+        const v = randn();
+        err = u / Math.sqrt(Math.max(0.1, v*v)) * 0.6;
+      } else {
+        err = 1.2 * randn();
+      }
+      X.push([1, x]);
+      y.push(2 + 0.8 * x + err);
+    }
+    if (mode === 'outlier') {
+      // Pin one extreme outlier
+      X[0] = [1, 9.5]; y[0] = -2;
+      X[1] = [1, 9.0]; y[1] = -1.5;
+    }
+    return { X, y };
+  }
+
+  function fmt(v) { return Number.isFinite(v) ? v.toFixed(2) : '—'; }
+
+  function buildChart(canvasId, datasets, xLabel, yLabel, opts = {}) {
+    if (charts[canvasId]) charts[canvasId].destroy();
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    charts[canvasId] = new Chart(ctx, {
+      type: 'scatter',
+      data: { datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: xLabel, font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+          y: { title: { display: true, text: yLabel, font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+        },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        ...opts
+      }
+    });
+  }
+
+  function update() {
+    const { X, y } = genData();
+    const fit = olsFit(X, y);
+    if (!fit) return;
+    const n = X.length, p = X[0].length;
+    const sigma = Math.sqrt(fit.sigma2);
+
+    // Hat matrix diagonal: h_ii = x_i' (X'X)^{-1} x_i
+    const h = X.map(xi => {
+      let v = 0;
+      for (let r = 0; r < p; r++)
+        for (let c = 0; c < p; c++)
+          v += xi[r] * fit.XtXinv[r][c] * xi[c];
+      return v;
+    });
+
+    // Standardized residuals
+    const stdRes = fit.resid.map((e, i) => e / (sigma * Math.sqrt(Math.max(1 - h[i], 1e-9))));
+
+    // Cook's distance
+    const cook = fit.resid.map((e, i) => {
+      const r2 = stdRes[i] * stdRes[i];
+      return (r2 / p) * h[i] / Math.max(1 - h[i], 1e-9);
+    });
+
+    // (1) Residuals vs Fitted
+    const rfData = fit.yhat.map((yh, i) => ({ x: yh, y: fit.resid[i] }));
+    buildChart('m4-rf', [
+      { data: rfData, backgroundColor: 'rgba(15,23,42,0.65)', pointRadius: 3 },
+      { data: [{ x: Math.min(...fit.yhat), y: 0 }, { x: Math.max(...fit.yhat), y: 0 }],
+        type: 'line', borderColor: 'rgba(249,115,22,0.7)', borderDash: [4,4],
+        borderWidth: 1.5, pointRadius: 0, fill: false }
+    ], 'Fitted', 'Residual');
+
+    // (2) Q-Q plot
+    const sorted = [...stdRes].sort((a, b) => a - b);
+    const qq = sorted.map((r, i) => ({ x: normalInvCDF((i + 0.5) / n), y: r }));
+    const qMin = qq[0].x, qMax = qq[qq.length - 1].x;
+    buildChart('m4-qq', [
+      { data: qq, backgroundColor: 'rgba(15,23,42,0.65)', pointRadius: 3 },
+      { data: [{ x: qMin, y: qMin }, { x: qMax, y: qMax }],
+        type: 'line', borderColor: 'rgba(249,115,22,0.7)', borderDash: [4,4],
+        borderWidth: 1.5, pointRadius: 0, fill: false }
+    ], 'Theoretical quantile', 'Std. residual');
+
+    // (3) Scale–Location
+    const slData = fit.yhat.map((yh, i) => ({ x: yh, y: Math.sqrt(Math.abs(stdRes[i])) }));
+    buildChart('m4-sl', [
+      { data: slData, backgroundColor: 'rgba(15,23,42,0.65)', pointRadius: 3 }
+    ], 'Fitted', '√|std. resid|');
+
+    // (4) Residuals vs Leverage with Cook's D as size
+    const maxC = Math.max(...cook, 1e-6);
+    const rlData = h.map((hi, i) => ({
+      x: hi, y: stdRes[i],
+      r: 3 + Math.min(8, (cook[i] / maxC) * 8)
+    }));
+    if (charts['m4-rl']) charts['m4-rl'].destroy();
+    const ctxRl = document.getElementById('m4-rl').getContext('2d');
+    charts['m4-rl'] = new Chart(ctxRl, {
+      type: 'bubble',
+      data: { datasets: [
+        { data: rlData, backgroundColor: 'rgba(249,115,22,0.55)', borderColor: '#ea580c', borderWidth: 1 },
+        { data: [{ x: 0, y: 0, r: 0 }, { x: Math.max(...h), y: 0, r: 0 }],
+          type: 'line', borderColor: 'rgba(15,23,42,0.4)', borderDash: [3,3], borderWidth: 1, pointRadius: 0 }
+      ] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'Leverage', font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+          y: { title: { display: true, text: 'Std. residual', font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+        },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      }
+    });
+
+    // Interpretations
+    const interp = {
+      normal: {
+        rf: 'No discernible pattern — homoscedasticity holds.',
+        qq: 'Points hug the line — residuals look approximately normal.',
+        sl: 'Roughly flat — variance is stable across fitted values.',
+        rl: 'No high-leverage outlier dominates the fit.'
+      },
+      hetero: {
+        rf: 'Funnel shape — variance grows with fitted value (heteroscedastic).',
+        qq: 'Tails may pull off the line as variance changes.',
+        sl: 'Upward trend — classic heteroscedasticity signature.',
+        rl: 'Leverage may concentrate where variance is largest.'
+      },
+      outlier: {
+        rf: 'A point sits far from the cloud at zero — outlier present.',
+        qq: 'A point peels off the line at one tail.',
+        sl: 'One sample inflates √|residual| dramatically.',
+        rl: 'A high-Cook-distance point in the corner is steering the fit.'
+      },
+      nonnormal: {
+        rf: 'Pattern looks centred but tails are unusually long.',
+        qq: 'Deviation from the line at both ends — heavy tails.',
+        sl: 'Variance roughly stable but a few extreme points stand out.',
+        rl: 'Large standardized residuals from heavy-tailed errors.'
+      }
+    };
+    document.getElementById('m4-rf-i').textContent = interp[mode].rf;
+    document.getElementById('m4-qq-i').textContent = interp[mode].qq;
+    document.getElementById('m4-sl-i').textContent = interp[mode].sl;
+    document.getElementById('m4-rl-i').textContent = interp[mode].rl;
+  }
+
+  function setMode(m) {
+    mode = m;
+    update();
+  }
+
+  document.getElementById('m4-restore').addEventListener('click', () => setMode('normal'));
+  document.getElementById('m4-hetero').addEventListener('click', () => setMode('hetero'));
+  document.getElementById('m4-outlier').addEventListener('click', () => setMode('outlier'));
+  document.getElementById('m4-nonnormal').addEventListener('click', () => setMode('nonnormal'));
+  document.getElementById('m4-resample').addEventListener('click', update);
+
+  update();
+})();
+
+/* ============================================================
+   ============  MODULE 5: MULTIPLE REGRESSION  ===============
+   ============================================================ */
+(function moduleFive() {
+  const seedData = [
+    [12, 3.5, 88], [25, 4.2, 142], [18, 3.8, 110], [35, 5.0, 195],
+    [22, 4.0, 128], [40, 5.5, 220], [10, 3.2, 76], [28, 4.5, 165],
+    [33, 4.8, 178], [15, 3.6, 96], [45, 5.8, 245], [20, 3.9, 118],
+    [30, 4.6, 172], [38, 5.2, 208], [16, 3.7, 102]
+  ];
+  let data = seedData.map(r => r.slice());
+  let charts = {};
+
+  function buildTable() {
+    const tbody = document.getElementById('m5-tbody');
+    tbody.innerHTML = '';
+    data.forEach((row, i) => {
+      const tr = document.createElement('tr');
+      row.forEach((v, j) => {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = 'any';
+        inp.value = v;
+        inp.addEventListener('input', () => {
+          const nv = parseFloat(inp.value);
+          if (!isNaN(nv)) data[i][j] = nv;
+        });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function pearsonCorr(a, b) {
+    const n = a.length;
+    const ma = a.reduce((s, x) => s + x, 0) / n;
+    const mb = b.reduce((s, x) => s + x, 0) / n;
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < n; i++) {
+      sab += (a[i] - ma) * (b[i] - mb);
+      saa += (a[i] - ma) ** 2;
+      sbb += (b[i] - mb) ** 2;
+    }
+    return sab / Math.sqrt(saa * sbb);
+  }
+
+  function fitAndRender() {
+    const X = data.map(r => [1, r[0], r[1]]);
+    const y = data.map(r => r[2]);
+    const fit = olsFit(X, y);
+    if (!fit) return;
+
+    // Coefficients table
+    const names = ['(Intercept)', 'X₁', 'X₂'];
+    const tcrit = tInvCDF(0.975, fit.df);
+    const rows = names.map((nm, j) => {
+      const b = fit.beta[j], se = fit.se[j], t = fit.tstat[j], p = fit.pval[j];
+      const lo = b - tcrit * se, hi = b + tcrit * se;
+      return `<tr>
+        <td>${nm}</td>
+        <td class="num">${b.toFixed(3)}</td>
+        <td class="num">${se.toFixed(3)}</td>
+        <td class="num">${t.toFixed(2)}</td>
+        <td class="num">${p < 0.001 ? '<0.001' : p.toFixed(3)}</td>
+        <td class="num">[${lo.toFixed(2)}, ${hi.toFixed(2)}]</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('m5-coefs').innerHTML = rows;
+
+    // Fit metrics
+    document.getElementById('m5-r2').textContent  = fit.r2.toFixed(3);
+    document.getElementById('m5-ar2').textContent = fit.adjR2.toFixed(3);
+    document.getElementById('m5-f').textContent   = isFinite(fit.fStat) ? fit.fStat.toFixed(2) : '—';
+    document.getElementById('m5-rse').textContent = Math.sqrt(fit.sigma2).toFixed(3);
+
+    // Multicollinearity
+    const x1 = data.map(r => r[0]);
+    const x2 = data.map(r => r[1]);
+    const r = pearsonCorr(x1, x2);
+    const badge = document.getElementById('m5-mc-badge');
+    badge.textContent = `corr(X₁, X₂) = ${r.toFixed(3)}`;
+    badge.className = 'badge-mc ' + (Math.abs(r) > 0.9 ? 'danger' : Math.abs(r) > 0.7 ? 'warn' : 'ok');
+
+    // Partial regression plots
+    // For X1: residualize Y on (1, X2), residualize X1 on (1, X2)
+    const X12 = data.map(r => [1, r[1]]);
+    const fitY12 = olsFit(X12, y);
+    const fitX112 = olsFit(X12, x1);
+    const eY12  = fitY12.resid;
+    const eX112 = fitX112.resid;
+    const fitP1 = olsFit(eX112.map(v => [1, v]), eY12);
+
+    // For X2: residualize Y on (1, X1), residualize X2 on (1, X1)
+    const X21 = data.map(r => [1, r[0]]);
+    const fitY21 = olsFit(X21, y);
+    const fitX221 = olsFit(X21, x2);
+    const eY21  = fitY21.resid;
+    const eX221 = fitX221.resid;
+    const fitP2 = olsFit(eX221.map(v => [1, v]), eY21);
+
+    drawPartial('m5-p1', eX112, eY12, fitP1.beta, 'X₁ | X₂', 'Y | X₂');
+    drawPartial('m5-p2', eX221, eY21, fitP2.beta, 'X₂ | X₁', 'Y | X₁');
+  }
+
+  function drawPartial(canvasId, xs, ys, beta, xLabel, yLabel) {
+    if (charts[canvasId]) charts[canvasId].destroy();
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    const pts = xs.map((x, i) => ({ x, y: ys[i] }));
+    const xMin = Math.min(...xs), xMax = Math.max(...xs);
+    const line = [
+      { x: xMin, y: beta[0] + beta[1] * xMin },
+      { x: xMax, y: beta[0] + beta[1] * xMax }
+    ];
+    charts[canvasId] = new Chart(ctx, {
+      type: 'scatter',
+      data: { datasets: [
+        { data: pts, backgroundColor: 'rgba(15,23,42,0.7)', pointRadius: 3.5 },
+        { data: line, type: 'line', borderColor: '#14b8a6', borderWidth: 2, pointRadius: 0, fill: false }
+      ] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: xLabel, font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+          y: { title: { display: true, text: yLabel, font: { size: 10 } }, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+        },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      }
+    });
+  }
+
+  document.getElementById('m5-fit').addEventListener('click', fitAndRender);
+  document.getElementById('m5-reset').addEventListener('click', () => {
+    data = seedData.map(r => r.slice());
+    buildTable();
+    fitAndRender();
+  });
+
+  buildTable();
+  fitAndRender();
+})();
+
+/* ============================================================
+   ============  MODULE 6: REGULARIZATION  ====================
+   ============================================================ */
+(function moduleSix() {
+  // Generate fixed synthetic dataset with 5 predictors,
+  // some informative, some not, some correlated.
+  const N = 80, P = 5;
+  let X, y, Xstd, yc, xMeans, xSds, yMean;
+  let chart = null;
+  let estimator = 'ols'; // ols | ridge | lasso
+
+  function generate() {
+    X = []; y = [];
+    const trueBeta = [1.5, -0.8, 0.0, 0.4, 0.0]; // sparse-ish truth
+    for (let i = 0; i < N; i++) {
+      const z1 = randn(), z2 = randn(), z3 = randn();
+      const xi = [
+        z1,
+        0.7 * z1 + 0.7 * randn(),  // correlated with x1
+        z2,
+        z3,
+        0.6 * z3 + 0.8 * randn()
+      ];
+      let yi = 0;
+      for (let j = 0; j < P; j++) yi += trueBeta[j] * xi[j];
+      yi += 0.8 * randn();
+      X.push(xi);
+      y.push(yi);
+    }
+    // Standardize predictors, center y
+    xMeans = new Array(P).fill(0);
+    xSds = new Array(P).fill(0);
+    for (let j = 0; j < P; j++) {
+      let m = 0;
+      for (let i = 0; i < N; i++) m += X[i][j];
+      xMeans[j] = m / N;
+      let s = 0;
+      for (let i = 0; i < N; i++) s += (X[i][j] - xMeans[j]) ** 2;
+      xSds[j] = Math.sqrt(s / N);
+    }
+    yMean = y.reduce((s, v) => s + v, 0) / N;
+    Xstd = X.map(row => row.map((v, j) => (v - xMeans[j]) / xSds[j]));
+    yc = y.map(v => v - yMean);
+  }
+
+  function ridgeBeta(lam) {
+    const Xt = matT(Xstd);
+    const XtX = matMul(Xt, Xstd);
+    for (let i = 0; i < P; i++) XtX[i][i] += lam;
+    const inv = matInv(XtX);
+    if (!inv) return new Array(P).fill(NaN);
+    const Xty = matVec(Xt, yc);
+    return matVec(inv, Xty);
+  }
+
+  function lassoBeta(lam, iters = 80) {
+    const beta = new Array(P).fill(0);
+    const colNorm2 = new Array(P);
+    for (let j = 0; j < P; j++) {
+      let s = 0;
+      for (let i = 0; i < N; i++) s += Xstd[i][j] * Xstd[i][j];
+      colNorm2[j] = s;
+    }
+    // Maintain residual vector
+    const r = yc.slice();
+    for (let it = 0; it < iters; it++) {
+      for (let j = 0; j < P; j++) {
+        // Add back j's contribution
+        for (let i = 0; i < N; i++) r[i] += Xstd[i][j] * beta[j];
+        let z = 0;
+        for (let i = 0; i < N; i++) z += Xstd[i][j] * r[i];
+        const num = z;
+        const denom = colNorm2[j];
+        let bj;
+        if (num > lam) bj = (num - lam) / denom;
+        else if (num < -lam) bj = (num + lam) / denom;
+        else bj = 0;
+        beta[j] = bj;
+        for (let i = 0; i < N; i++) r[i] -= Xstd[i][j] * bj;
+      }
+    }
+    return beta;
+  }
+
+  function olsBeta() { return ridgeBeta(0); }
+
+  function getBeta(lam) {
+    if (estimator === 'ols') return olsBeta();
+    if (estimator === 'ridge') return ridgeBeta(lam);
+    return lassoBeta(lam);
+  }
+
+  function update() {
+    const lam = +document.getElementById('m6-lam').value;
+    document.getElementById('m6-lam-v').textContent = lam.toFixed(2);
+
+    // Build path data over a grid of lambdas
+    const grid = [];
+    const G = 40;
+    for (let i = 0; i <= G; i++) grid.push((i / G) * 10);
+
+    let betaMatrix; // P x grid
+    if (estimator === 'ols') {
+      const b = olsBeta();
+      betaMatrix = grid.map(() => b.slice());
+    } else if (estimator === 'ridge') {
+      betaMatrix = grid.map(l => ridgeBeta(l));
+    } else {
+      betaMatrix = grid.map(l => lassoBeta(l));
+    }
+
+    const palette = ['#f97316', '#14b8a6', '#0ea5e9', '#8b5cf6', '#eab308'];
+    const datasets = [];
+    for (let j = 0; j < P; j++) {
+      datasets.push({
+        label: 'β' + (j+1),
+        data: grid.map((l, i) => ({ x: l, y: betaMatrix[i][j] })),
+        borderColor: palette[j],
+        backgroundColor: palette[j],
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0,
+        fill: false
+      });
+    }
+    // Vertical marker for current lambda
+    datasets.push({
+      label: 'current λ',
+      data: [{ x: lam, y: -10 }, { x: lam, y: 10 }],
+      borderColor: 'rgba(15,23,42,0.4)',
+      borderDash: [4, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      tension: 0,
+      fill: false
+    });
+
+    if (chart) chart.destroy();
+    const ctx = document.getElementById('m6-path').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'λ' }, grid: { color: '#f1f5f9' } },
+          y: { title: { display: true, text: 'Coefficient' }, grid: { color: '#f1f5f9' } }
+        },
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 11 }, filter: i => i.text !== 'current λ' } },
+          tooltip: { enabled: false }
+        }
+      }
+    });
+
+    // Coefficient cells at current lambda
+    const currentBeta = getBeta(lam);
+    const coefBox = document.getElementById('m6-coefs');
+    coefBox.innerHTML = '';
+    for (let j = 0; j < P; j++) {
+      const v = currentBeta[j];
+      const cell = document.createElement('div');
+      cell.className = 'coef-cell' + (Math.abs(v) < 1e-6 ? ' zero' : '');
+      cell.innerHTML = `<div class="lab" style="color:${palette[j]}">β${j+1}</div><div class="v">${v.toFixed(3)}</div>`;
+      coefBox.appendChild(cell);
+    }
+  }
+
+  function setEstimator(name) {
+    estimator = name;
+    ['m6-ols', 'm6-ridge', 'm6-lasso'].forEach(id => {
+      document.getElementById(id).classList.remove('toggle-active');
+    });
+    document.getElementById('m6-' + name).classList.add('toggle-active');
+    update();
+  }
+
+  document.getElementById('m6-lam').addEventListener('input', update);
+  document.getElementById('m6-ols').addEventListener('click', () => setEstimator('ols'));
+  document.getElementById('m6-ridge').addEventListener('click', () => setEstimator('ridge'));
+  document.getElementById('m6-lasso').addEventListener('click', () => setEstimator('lasso'));
+
+  generate();
+  update();
+})();
+
+</script>
+</body>
+</html>
